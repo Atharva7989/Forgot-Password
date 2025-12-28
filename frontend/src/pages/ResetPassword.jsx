@@ -1,0 +1,92 @@
+import { useState } from "react";
+import { Lock, KeyRound } from "lucide-react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import Input from "../components/Input";
+import Button from "../components/Button";
+import authService from "../services/authService";
+
+export default function ResetPassword() {
+  const [searchParams] = useSearchParams();
+  const token = searchParams.get("token"); // demo token
+
+  const [otp, setOtp] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const navigate = useNavigate();
+
+  const submit = async () => {
+    setError("");
+
+    if (!otp) {
+      setError("OTP is required");
+      return;
+    }
+
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters");
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setError("Passwords do not match");
+      return;
+    }
+
+    setLoading(true);
+    const result = await authService.confirmPasswordReset(
+      token,
+      password
+    );
+    setLoading(false);
+
+    if (result.success) {
+      navigate("/reset-success");
+    } else {
+      setError(result.message || "Reset failed");
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-gray-100 px-4">
+      <div className="w-full max-w-md bg-white p-8 rounded-lg shadow">
+        <h2 className="text-xl font-bold mb-4 text-center">
+          Reset Password
+        </h2>
+
+        {error && (
+          <p className="mb-4 text-sm text-red-600 text-center">{error}</p>
+        )}
+
+        <Input
+          label="OTP"
+          icon={KeyRound}
+          value={otp}
+          onChange={(e) => setOtp(e.target.value)}
+        />
+
+        <Input
+          label="New Password"
+          type="password"
+          icon={Lock}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+
+        <Input
+          label="Confirm Password"
+          type="password"
+          icon={Lock}
+          value={confirmPassword}
+          onChange={(e) => setConfirmPassword(e.target.value)}
+        />
+
+        <Button loading={loading} onClick={submit}>
+          Reset Password
+        </Button>
+      </div>
+    </div>
+  );
+}
